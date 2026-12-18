@@ -12,7 +12,8 @@ export const trees = {
     light: 0xffda83,
     foil: 0xfac060,
     top: [
-      0xffe490, 0xd08b22, 0xfff6c7, 0xffb837, 0xe79a24, 0xffdf63, 0xc98118, 0xffed9b, 0xffd24b, 0xfff4af,
+      0xffe490, 0xd08b22, 0xfff6c7, 0xffb837, 0xe79a24, 0xffdf63, 0xc98118, 0xffed9b, 0xffd24b,
+      0xfff4af,
     ],
     snow: 0xe2f0fb,
     spread: 1,
@@ -72,9 +73,37 @@ export const skies = {
   sunset: { label: '暮霞', light: '#955267', edge: '#231528', horizon: '#ee946f', accent: '#ffcb92' },
   moon: { label: '月湾', light: '#304480', edge: '#090f2a', horizon: '#7188c9', accent: '#c9dbff' },
 };
-export const defaults = { tree: 'classic', sky: 'forest', stars: true, snow: 1 };
+export const cities = {
+  none: '无 · 自然景色',
+  shanghai: '上海',
+  beijing: '北京',
+  guangzhou: '广州',
+  shenzhen: '深圳',
+  hongkong: '香港',
+  hangzhou: '杭州',
+  chongqing: '重庆',
+  wuhan: '武汉',
+  xian: '西安',
+  chengdu: '成都',
+  paris: '巴黎',
+  london: '伦敦',
+  tokyo: '东京',
+  nyc: '纽约',
+  sydney: '悉尼',
+  singapore: '新加坡',
+};
+export const defaults = {
+  city: 'none',
+  motion: true,
+  tree: 'classic',
+  sky: 'forest',
+  stars: true,
+  snow: 1,
+};
 export function getOptions(config = {}, reduced = false) {
   return {
+    city: Object.hasOwn(cities, config.city) ? config.city : defaults.city,
+    motion: !reduced && config.motion !== false,
     tree: Object.hasOwn(trees, config.tree) ? config.tree : defaults.tree,
     sky: Object.hasOwn(skies, config.sky) ? config.sky : defaults.sky,
     stars: !reduced && (typeof config.stars === 'boolean' ? config.stars : defaults.stars),

@@ -14,6 +14,8 @@
   <body>
     <main>
       <canvas id="weather" aria-hidden="true"></canvas>
+      <canvas id="living" aria-hidden="true"></canvas>
+      <canvas id="skyline" aria-hidden="true"></canvas>
       <canvas id="particles" aria-hidden="true"></canvas>
       <button
         type="button"
@@ -38,12 +40,22 @@
         <div id="treeOptions" class="options" role="group" aria-label="树的风格"></div>
         <h2>背景</h2>
         <div id="skyOptions" class="options" role="group" aria-label="背景"></div>
+        <div class="cityRow">
+          <label for="cityOptions">城市剪影</label>
+          <div class="cityPicker">
+             <svg viewBox="0 0 24 24"><path d="M2 21h20M4 21V10h5v11M9 21V5l5-3v19m0-13h5v13M19 14h2v7"/></svg>
+             <select id="cityOptions" aria-label="城市剪影"></select>
+             <svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+          </div>
+        </div>
         <div class="effects">
+          <div class="switches">
+          <button id="skyMotion" type="button" role="switch" aria-checked="true">动态背景<i aria-hidden="true"></i></button>
           <button id="twinkle" type="button" role="switch" aria-checked="true">
             <span>星光摇曳</span>
             <i aria-hidden="true"></i>
           </button>
-          <div class="snowLine">
+          </div><div class="snowLine">
             <span>飘雪</span>
             <div id="snowOptions" role="group" aria-label="飘雪强度"></div>
           </div>
@@ -57,6 +69,7 @@
       <button type="button" id="stage" aria-label="旋转圣诞树，点击查看二维码">
         <canvas id="scene"></canvas>
       </button>
+      <canvas id="nearSnow" aria-hidden="true"></canvas>
       <div id="rail">
         <div id="orbit">
           <button id="toCode" type="button" title="俯视扫码" aria-label="俯视扫码">
@@ -106,6 +119,10 @@
           <button id="go" type="submit">俯视扫码</button>
         </div>
         <footer>
+          <button type="button" id="openCards" aria-haspopup="dialog">
+            <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="15" rx="2"/><path d="m4 17 5-5 3 3 3-3 6 6"/><circle cx="15" cy="9" r="1"/></svg>
+            图片 / HTML
+          </button>
           <button id="saveTree" type="button" title="保存带有当前内容的离线网页">
             <svg viewBox="0 0 24 24"><path d="m12 2-6 8h3l-5 7h16l-5-7h3zM12 17v5" /></svg>
             保存圣诞树
@@ -117,6 +134,31 @@
         </footer>
       </form>
     </main>
+    <dialog id="cardDialog" aria-labelledby="cardTitle">
+      <header><strong id="cardTitle">扫码看礼物</strong>
+      <button type="button" id="cancelCard" aria-label="关闭礼物编辑"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></header>
+      <div class="cardTabs">
+        <button data-kind="image" aria-pressed="true">图片</button>
+        <button data-kind="html" aria-pressed="false">HTML 贺卡</button>
+      </div>
+      <div id="photoTools">
+        <label class="choose" tabindex="0">选择照片<input id="photo" type="file" accept="image/jpeg,image/png,image/webp"></label>
+        <span id="photoName">JPG、PNG 或 WebP</span>
+      </div>
+      <div id="htmlTools" hidden>
+        <div class="fileTools">
+          <label class="choose">导入 HTML<input id="htmlFile" type="file" accept=".html,.htm,text/html"></label>
+          <button id="example" type="button">使用示例</button>
+        </div>
+        <textarea id="markup" aria-label="输入 HTML" spellcheck="false" placeholder="粘贴 HTML 和 CSS"></textarea>
+        <p>支持内嵌样式、CSS 动画和内嵌图片。脚本、表单和外部资源会被禁用。</p>
+      </div>
+      <div class="cardCaption">扫码效果预览</div>
+      <div id="cardPreview"></div>
+      <p id="privacy"></p>
+      <div role="status" id="cardError"></div>
+      <button type="button" id="makeCard" disabled>生成圣诞树二维码</button>
+    </dialog>
     <script id="payload" type="application/json">
       %%DATA%%
     </script>

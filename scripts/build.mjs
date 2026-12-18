@@ -35,3 +35,16 @@ const docs = new URL('../docs/', import.meta.url);
 await mkdir(docs, { recursive: true });
 await writeFile(new URL('index.html', docs), html);
 console.log('Built docs/index.html');
+const viewer = await build({
+  absWorkingDir: root,
+  entryPoints: ['src/viewer.js'],
+  minify: true,
+  bundle: true,
+  write: false,
+  platform: 'browser',
+  target: ['safari15', 'chrome94'],
+});
+await writeFile(
+  new URL('g.html', docs),
+  (await read('src/viewer.html')).replace('%%VIEWER%%', () => viewer.outputFiles[0].text),
+);

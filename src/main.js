@@ -1,3 +1,4 @@
+import { setupCards } from './cards.js';
 import { trees, getOptions, encodePayload } from './settings.js';
 import { setupLooks } from './controls.js';
 import { weather } from './weather.js';
@@ -846,7 +847,14 @@ function parcels() {
     g.position.set(x, 0.049, z);
     g.rotation.y = angle;
     shade(forest, x, 0.087, z, w * 2.25, w * 2.25, 0.26);
-    present(g, w, h, c === 0x075d4c || c === 0x135841 ? theme.gifts[0] : theme.gifts[2], 0xfff4e1, foil);
+    present(
+      g,
+      w,
+      h,
+      c === 0x075d4c || c === 0x135841 ? theme.gifts[0] : theme.gifts[2],
+      0xfff4e1,
+      foil,
+    );
     bowOn(g, h, w, satin(0xffdda0, { metalness: 0.07, roughness: 0.5, side: T.DoubleSide }));
   }
 }
@@ -1007,7 +1015,6 @@ if (!renderer) {
   spin.hidden = true;
 }
 function update(t) {
-  atmosphere.paint(t);
   const dt = min(0.14, max(0, (t - last) / 1000));
   last = t;
   if (flight && !drag) {
@@ -1043,6 +1050,7 @@ function update(t) {
     if (stage.dataset.mode !== mode) stage.dataset.mode = mode;
     spin.disabled = anim !== 0;
   }
+  atmosphere.paint(t, renderer ? anim : 1);
   requestAnimationFrame(update);
 }
 function labels() {
@@ -1283,7 +1291,7 @@ $('#saveQR').onclick = () => {
   q.toBlob((b) => download(b, '圣诞二维码.png'), 'image/png');
   if (!dest) show(1);
 };
-const source = '<!doctype html>\n' + document.documentElement.outerHTML;
+const source = '<!doctype html>\n' + document.documentElement.outerHTML.replace(' data-local=""', '');
 $('#saveTree').onclick = () => {
   if (!sync()) return;
   const start = '<script id="payload" type="application/json">';
@@ -1292,6 +1300,13 @@ $('#saveTree').onclick = () => {
   const html = source.slice(0, a) + encodePayload(value, options) + source.slice(b);
   download(new Blob([html], { type: 'text/html;charset=utf-8' }), '我的圣诞树.html');
 };
+if (location.hostname === 'agent-ktud.upma.page')
+  document.querySelector('main').classList.add('hosted');
+setupCards((url) => {
+  data.value = url;
+  data.dispatchEvent(new Event('input'));
+  if (sync()) show(1);
+});
 data.value = initial.text;
 if (renderer) setup();
 buildCode(initial.text);
@@ -1300,6 +1315,7 @@ show(0);
 setupLooks(
   options,
   (treeChanged) => {
+    document.querySelector('main').classList.toggle('inCity', options.city !== 'none');
     if (treeChanged) {
       theme = trees[options.tree];
       buildCode(value);

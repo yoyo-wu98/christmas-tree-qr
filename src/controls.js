@@ -1,4 +1,4 @@
-import { trees, skies, defaults } from './settings.js';
+import { trees, skies, cities, defaults } from './settings.js';
 
 export function setupLooks(options, onChange, motion) {
   const $ = (s) => document.querySelector(s);
@@ -47,12 +47,17 @@ export function setupLooks(options, onChange, motion) {
         ' 96%)',
     );
   }
+  const city = $('#cityOptions');
+  for (const [key, label] of Object.entries(cities)) city.add(new Option(label, key));
+  city.onchange = () => change({ city: city.value });
   ['关闭', '小雪', '中雪', '大雪'].forEach((label, i) => addChoice('#snowOptions', 'snow', i, label));
   function change(patch) {
     const treeChanged = patch.tree !== undefined && patch.tree !== options.tree;
     Object.assign(options, patch);
     for (const { key, value, button } of controls)
       button.setAttribute('aria-pressed', String(options[key] === value));
+    $('#skyMotion').setAttribute('aria-checked', String(options.motion));
+    city.value = options.city;
     stars.setAttribute('aria-checked', String(options.stars));
     onChange(treeChanged);
   }
@@ -66,7 +71,8 @@ export function setupLooks(options, onChange, motion) {
   opener.onclick = () => open(box.hidden);
   $('#closeLooks').onclick = $('#doneLooks').onclick = () => open(false);
   $('#resetLooks').onclick = () =>
-    change(motion.matches ? { ...defaults, stars: false, snow: 0 } : defaults);
+    change(motion.matches ? { ...defaults, motion: false, stars: false, snow: 0 } : defaults);
+  $('#skyMotion').onclick = () => change({ motion: !options.motion });
   stars.onclick = () => change({ stars: !options.stars });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && !box.hidden) {
@@ -75,7 +81,7 @@ export function setupLooks(options, onChange, motion) {
     }
   });
   motion.addEventListener?.('change', (e) => {
-    if (e.matches) change({ snow: 0, stars: false });
+    if (e.matches) change({ motion: false, snow: 0, stars: false });
   });
   change({});
 }

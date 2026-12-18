@@ -6,7 +6,8 @@
   "description": "A fixed 3D Christmas tree that becomes a scannable QR code from overhead.",
   "scripts": {
     "build": "node scripts/build.mjs",
-    "test": "node --test"
+    "test": "node --test",
+    "lan": "node scripts/lan.mjs"
   },
   "dependencies": {
     "three": "0.180.0",
@@ -15,5 +16,7 @@
   "devDependencies": {
     "esbuild": "0.25.12"
   },
-  "engines": { "node": ">=18" }
+  "engines": {
+    "node": ">=18"
+  }
 }
