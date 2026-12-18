@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="theme-color" content="#081d26" />
+  <title>雪夜圣诞树 · Merry Christmas</title>
+  <meta
+    name="description"
+    content="旋转雪夜圣诞树，看松枝与礼盒在俯视时拼成二维码。输入祝福或网址，保存你的离线圣诞树。"
+  />
+  <style>
+    %%STYLE%%
+  </style>
+  <body>
+    <main>
+      <canvas id="weather" aria-hidden="true"></canvas>
+      <canvas id="particles" aria-hidden="true"></canvas>
+      <button
+        type="button"
+        id="openLooks"
+        aria-expanded="false"
+        aria-controls="looks"
+        aria-label="装扮圣诞树"
+      >
+        <svg viewBox="0 0 24 24">
+          <path d="m4 20 1 1 13-13-2-2L3 19zM12 10l2 2M5 3v6M2 6h6m11 6v6m-3-3h6m-2-13v3m-1.5-1.5h3" />
+        </svg>
+        <span>装扮</span>
+      </button>
+      <aside id="looks" hidden aria-label="场景装扮">
+        <header>
+          <strong>装扮圣诞树</strong>
+          <button type="button" id="closeLooks" aria-label="关闭装扮">
+            <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" /></svg>
+          </button>
+        </header>
+        <h2>树的风格</h2>
+        <div id="treeOptions" class="options" role="group" aria-label="树的风格"></div>
+        <h2>背景</h2>
+        <div id="skyOptions" class="options" role="group" aria-label="背景"></div>
+        <div class="effects">
+          <button id="twinkle" type="button" role="switch" aria-checked="true">
+            <span>星光摇曳</span>
+            <i aria-hidden="true"></i>
+          </button>
+          <div class="snowLine">
+            <span>飘雪</span>
+            <div id="snowOptions" role="group" aria-label="飘雪强度"></div>
+          </div>
+        </div>
+        <div class="panelEnd">
+          <button id="resetLooks" type="button">恢复默认</button>
+          <button type="button" id="doneLooks">完成</button>
+        </div>
+      </aside>
+      <h1 aria-label="Merry Christmas">%%TITLE%%</h1>
+      <button type="button" id="stage" aria-label="旋转圣诞树，点击查看二维码">
+        <canvas id="scene"></canvas>
+      </button>
+      <div id="rail">
+        <div id="orbit">
+          <button id="toCode" type="button" title="俯视扫码" aria-label="俯视扫码">
+            <svg viewBox="0 0 24 24">
+              <path d="M3 3h6v6H3zM15 3h6v6h-6zM3 15h6v6H3zM15 15h2v2h-2zM20 15v3h1M15 21h2m4 0h-1" />
+            </svg>
+          </button>
+          <input id="tilt" type="range" aria-label="相机仰角" min="0" max="1000" step="1" value="0" />
+          <output id="angle" aria-hidden="true">12°</output>
+          <button id="toTree" type="button" title="回到树前" aria-label="回到树前">
+            <svg viewBox="0 0 24 24"><path d="m12 2-6 8h3l-5 7h16l-5-7h3zM12 17v5" /></svg>
+          </button>
+        </div>
+        <button type="button" id="spin">
+          <svg viewBox="0 0 24 24">
+            <path class="pause" d="M5 4h5v16H5zM14 4h5v16h-5z" />
+            <path class="play" d="M6 3l15 9L6 21z" />
+          </svg>
+        </button>
+      </div>
+      <div id="fallback">此浏览器无法显示立体树，仍可生成和保存二维码。</div>
+      <button id="hint" type="button">
+        <svg viewBox="0 0 24 24">
+          <path
+            d="M20 8c-1.9-2-5.1-3-8-3C6.1 5 2 7.6 2 11s4.1 6 10 6h3M12 14l3.5 3.1L12 20.5M18 17c2.7-1.3 4-3.3 4-6"
+          />
+        </svg>
+        <span>拖动环绕 · 轻点俯瞰</span>
+      </button>
+      <form>
+        <div id="status" role="status"></div>
+        <div class="input">
+          <svg viewBox="0 0 24 24">
+            <path
+              d="m14.5 5 4.5 4.5M3.5 20.5l5.8-1L21 7.8a1.8 1.8 0 0 0 0-2.5L18.7 3a1.8 1.8 0 0 0-2.5 0L4.5 14.7z"
+            />
+          </svg>
+          <input
+            id="data"
+            aria-label="扫码内容，输入网址或文字"
+            placeholder="输入网址或祝福语"
+            autocomplete="off"
+            spellcheck="false"
+            autocapitalize="off"
+            enterkeyhint="go"
+          />
+          <button id="go" type="submit">俯视扫码</button>
+        </div>
+        <footer>
+          <button id="saveTree" type="button" title="保存带有当前内容的离线网页">
+            <svg viewBox="0 0 24 24"><path d="m12 2-6 8h3l-5 7h16l-5-7h3zM12 17v5" /></svg>
+            保存圣诞树
+          </button>
+          <button id="saveQR" type="button" title="下载高清二维码 PNG">
+            <svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" /></svg>
+            保存二维码
+          </button>
+        </footer>
+      </form>
+    </main>
+    <script id="payload" type="application/json">
+      %%DATA%%
+    </script>
+    <script id="app">
+      %%APP%%
+    </script>
+  </body>
+</html>
