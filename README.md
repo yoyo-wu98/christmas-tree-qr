@@ -6,6 +6,16 @@
 
 从树前看，三摞礼盒散落在雪地里。轻点圣诞树，镜头升到正上方，礼盒刚好对齐二维码的三个定位角。拿手机扫一扫，就能读到藏在树里的祝福。
 
+## 寄给一个人
+
+[打开收件示例](https://agent-ktud.upma.page/?letter=example) · [用这张贺卡改写](https://agent-ktud.upma.page/?write=1)
+
+1. 在 **装扮** 里选好树、城市、天空和天气。点底部的 **写贺卡**，填收件人称呼、署名和封面寄语。可以把标题换成「生日快乐」等文字，留空会显示手写的 Merry Christmas。
+2. 选择藏在树里的内容。**文字 / 网址** 可以放私信或邀请链接。**名片码** 在本机读取微信等二维码截图，用识别出的原内容制作树，截图不会上传。**图片 / HTML** 用于赠送照片或动画贺卡。选好礼物后先生成确认，再回到信封。
+3. 点 **预览收信效果**。确认无误后选 **生成专属链接**，复制完整链接发给对方。每次生成都有独立地址。对方打开时只看到封面，上划或轻点树才会出现二维码。用同一部手机也可以在揭晓后直接看礼物或长按名片码识别。
+
+链接包含封面和扫码内容，井号后的部分也需完整保留。它没有收件人身份验证，转发后别人也能打开。页面不会主动发送给联系人。照片、大型 HTML 及局域网分享仍受各自的访问期限与网络条件限制。微信名片的可用性取决于原二维码，发送前请先试扫。
+
 <p align="center">
   <img src="assets/tree-classic.png" alt="红金圣诞树与夜色松林" width="24%">
   <img src="assets/tree-ice.png" alt="冰晶圣诞树与极光" width="24%">
@@ -58,7 +68,7 @@ npm test
 
 - `src/main.js` 负责三维建模、相机运动和文件导出。
 - `src/settings.js`、`src/controls.js` 和 `src/weather.js` 管理装扮、背景和天气。
-- `src/greeting.txt` 存放默认祝福。
+- `src/greeting.txt` 存放默认祝福。`src/letter.js` 负责编码和校验专属链接，`src/post.js` 管理贺卡、名片识别和收件页。
 - `scripts/build.mjs` 将资源、依赖与第三方许可声明打包进 `docs/index.html`。GitHub Pages 从 `main` 分支的 `docs/` 发布。
 
 灵感来自[这段圣诞树视角短片](https://youtube.com/shorts/pNy8FRZjokQ)。

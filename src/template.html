@@ -3,14 +3,18 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
   <meta name="theme-color" content="#081d26" />
-  <title>雪夜圣诞树 · Merry Christmas</title>
+  <title>一封冬日来信 · Merry Christmas</title>
   <meta
     name="description"
-    content="旋转雪夜圣诞树，看松枝与礼盒在俯视时拼成二维码。输入祝福或网址，保存你的离线圣诞树。"
+    content="有一棵落着雪的树，等你亲手拆开。"
   />
   <style>
     %%STYLE%%
   </style>
+  <script>
+    if (new URLSearchParams(location.search).has('letter') || location.hash.startsWith('#letter1.'))
+      document.documentElement.classList.add('receiving');
+  </script>
   <body>
     <main>
       <canvas id="weather" aria-hidden="true"></canvas>
@@ -65,9 +69,18 @@
           <button type="button" id="doneLooks">完成</button>
         </div>
       </aside>
+      <div id="addressee" class="letterOnly" dir="auto"></div>
       <h1 aria-label="Merry Christmas">%%TITLE%%</h1>
+      <div id="customTitle" class="letterOnly" role="heading" aria-level="1"></div>
+      <button type="button" id="leavePreview" hidden>‹ 返回编辑</button>
       <button type="button" id="stage" aria-label="旋转圣诞树，点击查看二维码">
         <canvas id="scene"></canvas>
+        <svg id="paperTree" viewBox="0 0 240 300" aria-hidden="true">
+          <path d="m120 4 5 12 14 1-11 9 4 13-12-8-12 8 4-13-11-9 14-1Z"/>
+          <path d="M120 46Q106 77 79 101L103 99Q78 138 54 152L84 149Q67 181 31 205L65 199Q51 223 13 246Q119 272 226 246Q190 225 174 199L209 205Q173 181 156 149L186 152Q162 138 137 99L161 101Z" fill="#115247" stroke="#f1d29b"/>
+          <path d="M88 109Q131 129 161 119M62 181Q119 213 185 170M33 233Q110 259 189 215" fill="none" stroke="#ffe1aa" stroke-dasharray="1 9" stroke-width="4" stroke-linecap="round"/>
+          <path d="M113 258h14v21h-14z"/>
+        </svg>
       </button>
       <canvas id="nearSnow" aria-hidden="true"></canvas>
       <div id="rail">
@@ -99,6 +112,21 @@
         </svg>
         <span>拖动环绕 · 轻点俯瞰</span>
       </button>
+      <section id="letterFoot" class="letterOnly">
+        <div id="face">
+          <div id="frontLine" dir="auto"></div>
+          <div id="signature" dir="auto"></div>
+          <button id="unfold" type="button">
+            <svg viewBox="0 0 24 24"><path d="m5 17 7-6 7 6m-14-7 7-6 7 6"/></svg>
+            轻轻上划，拆开这封信
+          </button>
+        </div>
+        <div id="revealed" hidden>
+          <div>扫一扫，看藏在树里的心意</div>
+          <button type="button" id="revealGift">在本机查看</button>
+          <button type="button" id="fold">回到树前</button>
+        </div>
+      </section>
       <form>
         <div id="status" role="status"></div>
         <div class="input">
@@ -119,6 +147,10 @@
           <button id="go" type="submit">俯视扫码</button>
         </div>
         <footer>
+          <button type="button" id="writeLetter" aria-haspopup="dialog">
+            <svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="m3 6 9 7 9-7"/></svg>
+            写贺卡
+          </button>
           <button type="button" id="openCards" aria-haspopup="dialog">
             <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="15" rx="2"/><path d="m4 17 5-5 3 3 3-3 6 6"/><circle cx="15" cy="9" r="1"/></svg>
             图片 / HTML
@@ -134,6 +166,52 @@
         </footer>
       </form>
     </main>
+    <dialog id="post" class="letterDialog" aria-labelledby="postTitle">
+      <header><strong id="postTitle">写一封贺卡</strong><button type="button" id="closePost" aria-label="关闭贺卡编辑">×</button></header>
+      <section id="compose">
+        <div class="names">
+          <label>写给<input id="toName" placeholder="收件人称呼" maxlength="20" autocomplete="off"></label>
+          <label>署名<input id="fromName" placeholder="你的名字" maxlength="20" autocomplete="off"></label>
+        </div>
+        <label>封面标题<input id="letterTitle" placeholder="Merry Christmas" maxlength="28"></label>
+        <label>封面寄语<input id="letterLine" maxlength="48" value="愿今夜的星光，为你停留。"></label>
+        <div class="secretTitle">藏在树里的惊喜</div>
+        <div class="cardTabs">
+          <button data-secret="note">文字 / 网址</button><button data-secret="contact">名片码</button><button data-secret="gift">图片 / HTML</button>
+        </div>
+        <textarea id="letterText" aria-label="隐藏的文字或网址" rows="3" placeholder="写一段话，或粘贴网址"></textarea>
+        <section id="contactPanel" hidden>
+          <label class="choose">导入微信等名片二维码<input type="file" id="contactFile" accept="image/png,image/jpeg,image/webp"></label>
+          <p id="contactState">选择清晰的二维码截图。只在本机识别，截图不会上传。</p>
+        </section>
+        <section id="giftPanel" hidden>
+          <button id="attachGift" type="button">选择照片或制作 HTML 贺卡</button>
+          <p id="attached"></p>
+        </section>
+        <p id="sceneInfo"></p>
+        <p>对方先看到封面，上划后才能扫码。拿到链接的人都能打开，请勿填写敏感信息。</p>
+      </section>
+      <section id="ready" hidden>
+        <svg viewBox="0 0 120 86" aria-hidden="true"><rect x="7" y="9" width="106" height="69" rx="5"/><path d="m9 12 51 38 51-38M9 75l37-35m65 35L74 40"/><circle cx="60" cy="48" r="12" fill="#0e2a32"/><path d="m60 41 1.5 5.5L67 48l-5.5 1.5L60 55l-1.5-5.5L53 48l5.5-1.5z" fill="currentColor"/></svg>
+        <strong id="readyTo"></strong>
+        <p id="readyHint"></p>
+        <input id="postUrl" aria-label="专属贺卡链接" readonly>
+        <button type="button" class="gold" id="copyPost">复制贺卡链接</button>
+        <button type="button" id="sharePost" hidden>分享给朋友</button>
+      </section>
+      <div id="postStatus" role="status"></div>
+      <div class="postActions">
+        <button type="button" id="previewPost">预览收信效果</button>
+        <button type="button" class="gold" id="issuePost">生成专属链接</button>
+        <button type="button" id="editPost" hidden>继续编辑</button>
+      </div>
+    </dialog>
+    <dialog id="inside" class="letterDialog" aria-label="藏在树里的礼物">
+      <header><strong id="insideTitle"></strong><button id="closeInside" type="button" aria-label="合上信纸">×</button></header>
+      <div id="messageBody" dir="auto"></div>
+      <a id="visit" target="_blank" rel="noopener noreferrer" hidden></a>
+      <button type="button" id="copyMessage" hidden>复制内容</button>
+    </dialog>
     <dialog id="cardDialog" aria-labelledby="cardTitle">
       <header><strong id="cardTitle">扫码看礼物</strong>
       <button type="button" id="cancelCard" aria-label="关闭礼物编辑"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></header>

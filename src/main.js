@@ -1,5 +1,7 @@
 import { setupCards } from './cards.js';
 import { QR_LIMIT } from './packet.js';
+import { exampleLetter, readLetter } from './letter.js';
+import { setupPost, showCover } from './post.js';
 import { trees, getOptions, encodePayload } from './settings.js';
 import { setupLooks } from './controls.js';
 import { weather } from './weather.js';
@@ -14,7 +16,24 @@ const $ = (s) => document.querySelector(s),
   hint = $('#hint'),
   go = $('#go'),
   status = $('#status');
-const initial = JSON.parse($('#payload').textContent);
+let letter;
+try {
+  letter = readLetter(location.href);
+} catch (error) {
+  const notice = document.createElement('p');
+  notice.id = 'letterError';
+  notice.textContent = error.message;
+  document.body.replaceChildren(notice);
+  throw error;
+}
+if (!letter) document.title = '雪夜圣诞树 · Merry Christmas';
+const starter =
+  !letter && location.protocol === 'https:' && new URLSearchParams(location.search).get('write') === '1';
+const initial =
+  letter || (starter ? exampleLetter(location.href) : JSON.parse($('#payload').textContent));
+addEventListener('hashchange', () => {
+  if (letter || location.hash.startsWith('#letter1.')) location.reload();
+});
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 const options = getOptions(initial.options, motion.matches);
 let theme = trees[options.tree];
@@ -848,14 +867,7 @@ function parcels() {
     g.position.set(x, 0.049, z);
     g.rotation.y = angle;
     shade(forest, x, 0.087, z, w * 2.25, w * 2.25, 0.26);
-    present(
-      g,
-      w,
-      h,
-      c === 0x075d4c || c === 0x135841 ? theme.gifts[0] : theme.gifts[2],
-      0xfff4e1,
-      foil,
-    );
+    present(g, w, h, c === 0x075d4c || c === 0x135841 ? theme.gifts[0] : theme.gifts[2], 0xfff4e1, foil);
     bowOn(g, h, w, satin(0xffdda0, { metalness: 0.07, roughness: 0.5, side: T.DoubleSide }));
   }
 }
@@ -954,7 +966,7 @@ function resize() {
 function render() {
   if (!renderer) {
     flat.clearRect(0, 0, canvas.width, canvas.height);
-    drawCode(flat);
+    if (!letter || anim === 1) drawCode(flat);
     return;
   }
   const t = anim;
@@ -1048,23 +1060,30 @@ function update(t) {
     manual.setAttribute('aria-valuetext', degrees + ' 度');
     $('#angle').textContent = degrees + '°';
     const mode = anim === 1 ? 'code' : anim === 0 ? 'tree' : 'moving';
-    if (stage.dataset.mode !== mode) stage.dataset.mode = mode;
+    if (stage.dataset.mode !== mode) {
+      stage.dataset.mode = mode;
+      if (letter) {
+        $('#face').hidden = mode === 'code';
+        $('#revealed').hidden = mode !== 'code';
+      }
+    }
     spin.disabled = anim !== 0;
   }
-  atmosphere.paint(t, renderer ? anim : 1);
+  atmosphere.paint(t, renderer || letter ? anim : 1);
   requestAnimationFrame(update);
 }
 function labels() {
   stage.classList.toggle('showing', !!dest);
   hint.querySelector('span').textContent = dest ? '轻点返回树前' : '拖动环绕 · 轻点俯瞰';
   stage.setAttribute('aria-label', dest ? '点击返回树前' : '拖动环绕圣诞树，轻点俯视扫码');
+  if (letter && !dest) stage.setAttribute('aria-label', '上划或轻点，拆开这封信');
   go.textContent = !renderer ? '生成二维码' : dest ? '回到树前' : '俯视扫码';
 }
 function show(next, velocity = 0) {
-  dest = renderer && !next ? 0 : 1;
+  dest = (renderer || letter) && !next ? 0 : 1;
   dragSpeed = 0;
   const d = dest - anim;
-  if (abs(d) > 0.00001) {
+  if (renderer && abs(d) > 0.00001) {
     const duration = (0.36 + 1.79 * sqrt(abs(d))) * (abs(velocity) > 0.22 ? 0.67 : 1);
     const v = Math.sign(d) * min(1.55 * abs(d), max(0, velocity * duration * Math.sign(d)));
     flight = { from: anim, time: 0, duration, v };
@@ -1076,6 +1095,7 @@ function show(next, velocity = 0) {
   changed = true;
 }
 function sync() {
+  if (letter) return true;
   const txt = data.value.trim();
   if (!txt) {
     status.textContent = '请先输入网址或祝福语';
@@ -1093,6 +1113,7 @@ function sync() {
   return true;
 }
 function toggle() {
+  if (letter) return show(!dest);
   const dirty = data.value.trim() !== value;
   if (!sync()) {
     data.focus();
@@ -1119,8 +1140,8 @@ $('#toTree').onclick = () => show(0);
 $('#toCode').onclick = () => {
   if (sync()) show(1);
 };
-stage.addEventListener('pointerdown', (e) => {
-  if (!e.isPrimary || e.button !== 0 || !renderer) return;
+function beginDrag(e) {
+  if (!e.isPrimary || e.button !== 0 || (!renderer && !letter)) return;
   dragged = false;
   dragSpeed = 0;
   drag = {
@@ -1132,9 +1153,9 @@ stage.addEventListener('pointerdown', (e) => {
     oy: e.clientY,
     dy: 0,
   };
-  stage.setPointerCapture(e.pointerId);
-});
-stage.addEventListener('pointermove', (e) => {
+  e.currentTarget.setPointerCapture(e.pointerId);
+}
+function moveDrag(e) {
   if (!drag || !e.isPrimary) return;
   const x = e.clientX,
     y = e.clientY,
@@ -1148,7 +1169,7 @@ stage.addEventListener('pointermove', (e) => {
   dragged = true;
   const elapsed = max(10, e.timeStamp - drag.t) * 0.001;
   if (drag.tilt) {
-    const factor = 0.56 * min(h, w);
+    const factor = (letter ? -0.48 : 0.56) * min(h, w);
     anim = clamp(drag.origin + dy / factor);
     drag.dy = mix(drag.dy, (y - drag.y) / factor / elapsed, 0.47);
   } else {
@@ -1160,26 +1181,38 @@ stage.addEventListener('pointermove', (e) => {
   drag.y = y;
   drag.t = e.timeStamp;
   changed = true;
-});
+}
 function endDrag(e) {
   if (!drag) return;
   const lag = e.timeStamp - drag.t;
   if (drag.tilt) {
     const v = lag > 120 ? 0 : drag.dy;
-    if (anim > 0.875 || anim < 0.13 || abs(v) > 0.63) show(anim + v * 0.105 > 0.5, v);
+    if (letter) {
+      const open = drag.origin < 0.5 ? anim > 0.17 || v > 0.5 : anim > 0.83 && v > -0.5;
+      show(open, v);
+    } else if (anim > 0.875 || anim < 0.13 || abs(v) > 0.63) show(anim + v * 0.105 > 0.5, v);
     else syncAngle(anim);
   } else if (lag > 140 || motion.matches) dragSpeed = 0;
   drag = null;
   lastDrag = performance.now();
 }
-stage.addEventListener('pointerup', endDrag);
-stage.addEventListener('pointercancel', (e) => {
-  endDrag(e);
-  dragged = true;
-});
+for (const target of [stage, $('#face')]) {
+  target.addEventListener('pointerdown', beginDrag);
+  target.addEventListener('pointermove', moveDrag);
+  target.addEventListener('pointerup', endDrag);
+  target.addEventListener('pointercancel', (e) => {
+    endDrag(e);
+    dragged = true;
+  });
+}
+$('#face').onclick = (e) => {
+  if (!e.detail || !dragged) show(1);
+};
+$('#fold').onclick = () => show(0);
 stage.addEventListener('keydown', (e) => {
   if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
     e.preventDefault();
+    if (letter) return show(e.key === 'ArrowUp');
     syncAngle(anim + (e.key === 'ArrowUp' ? 0.05 : -0.05));
   }
   if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
@@ -1201,6 +1234,10 @@ stage.addEventListener(
       yaw -= e.deltaX * 0.0042 * mult;
       lastDrag = performance.now();
       changed = true;
+      return;
+    }
+    if (letter) {
+      if (!flight && abs(e.deltaY * mult) > 2) show(e.deltaY > 0);
       return;
     }
     const next = clamp(anim - (e.deltaY * mult) / 620);
@@ -1292,7 +1329,9 @@ $('#saveQR').onclick = () => {
   q.toBlob((b) => download(b, '圣诞二维码.png'), 'image/png');
   if (!dest) show(1);
 };
-const source = '<!doctype html>\n' + document.documentElement.outerHTML.replace(' data-local=""', '');
+const source = letter
+  ? ''
+  : '<!doctype html>\n' + document.documentElement.outerHTML.replace(' data-local=""', '');
 $('#saveTree').onclick = () => {
   if (!sync()) return;
   const start = '<script id="payload" type="application/json">';
@@ -1301,14 +1340,49 @@ $('#saveTree').onclick = () => {
   const html = source.slice(0, a) + encodePayload(value, options) + source.slice(b);
   download(new Blob([html], { type: 'text/html;charset=utf-8' }), '我的圣诞树.html');
 };
-if (location.hostname === 'agent-ktud.upma.page')
-  document.querySelector('main').classList.add('hosted');
-setupCards((url) => {
-  data.value = url;
-  data.dispatchEvent(new Event('input'));
-  if (sync()) show(1);
-}, download);
-data.value = initial.text;
+if (location.hostname === 'agent-ktud.upma.page') document.querySelector('main').classList.add('hosted');
+function qrImage() {
+  const q = document.createElement('canvas');
+  q.width = q.height = (N + 10) * Math.ceil(1050 / (N + 10));
+  drawCode(q.getContext('2d'));
+  return q.toDataURL('image/png');
+}
+function resetView(text) {
+  flight = drag = null;
+  anim = dest = dragSpeed = 0;
+  stage.removeAttribute('data-mode');
+  if (value !== text) buildCode(text);
+  resize();
+  show(0);
+}
+function preview(draft, back) {
+  const previous = value;
+  letter = draft;
+  showCover(letter, qrImage);
+  $('#leavePreview').hidden = false;
+  resetView(letter.text);
+  $('#leavePreview').onclick = () => {
+    letter = null;
+    document.documentElement.classList.remove('receiving');
+    $('h1').hidden = false;
+    $('#leavePreview').hidden = true;
+    resetView(previous);
+    back();
+  };
+}
+if (letter) {
+  showCover(letter, qrImage);
+} else {
+  const attach = setupPost(options, preview);
+  setupCards((url) => {
+    if (attach(url)) return;
+    data.value = url;
+    data.dispatchEvent(new Event('input'));
+    if (sync()) show(1);
+  }, download);
+  data.value = initial.text;
+}
+if (!renderer) document.documentElement.classList.add('flat');
 if (renderer) setup();
 buildCode(initial.text);
 resize();
@@ -1329,3 +1403,9 @@ setupLooks(
 new ResizeObserver(resize).observe(stage);
 addEventListener('resize', resize);
 requestAnimationFrame(update);
+if (starter) {
+  $('#toName').value = initial.to;
+  $('#fromName').value = initial.from;
+  $('#letterLine').value = initial.line;
+  $('#writeLetter').click();
+}

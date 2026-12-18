@@ -16,14 +16,14 @@ const bundle = await build({
   target: ['safari15', 'chrome94'],
 });
 const licenses = await Promise.all(
-  ['three/LICENSE', 'qrcode/license', 'dijkstrajs/LICENSE.md', 'fflate/LICENSE'].map((name) =>
-    read('node_modules/' + name),
+  ['three/LICENSE', 'qrcode/license', 'dijkstrajs/LICENSE.md', 'jsqr/LICENSE', 'fflate/LICENSE'].map(
+    (name) => read('node_modules/' + name),
   ),
 );
 const script = '/*!\n' + licenses.join('\n') + '*/\n' + bundle.outputFiles[0].text;
 const parts = {
   TITLE: await read('src/title.svg'),
-  STYLE: await read('src/styles.css'),
+  STYLE: (await read('src/styles.css')) + '\n' + (await read('src/post.css')),
   DATA: encodePayload((await read('src/greeting.txt')).trim()),
   APP: script.replace(/<\/script/gi, '<\\/script'),
 };

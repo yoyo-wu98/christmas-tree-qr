@@ -1,0 +1,466 @@
+/* Personal stationery */
+footer {
+  gap: clamp(8px, 3vw, 19px);
+}
+#writeLetter {
+  color: #ffdc96;
+  font-weight: 600;
+}
+@media (max-width: 415px) {
+  footer {
+    gap: clamp(8px, 2.9vw, 13px);
+    justify-content: space-between;
+  }
+  footer button {
+    font-size: 12px;
+    letter-spacing: 0;
+  }
+}
+@media (max-width: 372px), (max-height: 565px) and (min-aspect-ratio: 1.4) {
+  footer button svg {
+    display: none;
+  }
+}
+.letterDialog {
+  width: min(92vw, 456px);
+  max-height: 92vh;
+  max-height: 92dvh;
+  padding: 24px;
+  color: #fcf5e4;
+  border: 1px solid #e8ca854a;
+  border-radius: 24px;
+  background: radial-gradient(ellipse at 0 0, #163e45, transparent 76%), #0b212c;
+  box-shadow: 0 24px 92px #0009;
+  font-size: 14px;
+  overflow: auto;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+}
+.letterDialog::backdrop {
+  background: #031119b8;
+  backdrop-filter: blur(9px);
+}
+.letterDialog header,
+.names,
+.postActions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.letterDialog header {
+  color: #ffe2a4;
+  font-size: 19px;
+  letter-spacing: 0.07em;
+  margin-bottom: 12px;
+}
+.letterDialog header button {
+  width: 34px;
+  height: 34px;
+  background: #ffffff0e;
+  border-radius: 50%;
+  font-size: 24px;
+  color: #fff6de;
+  line-height: 1;
+}
+.letterDialog [hidden],
+#leavePreview[hidden],
+#letterFoot [hidden] {
+  display: none !important;
+}
+.letterDialog p {
+  font-size: 13px;
+  color: #bccdd0;
+  line-height: 1.55;
+  margin: 10px 0;
+}
+.letterDialog input:not([type='file']),
+#letterText {
+  width: 100%;
+  border-radius: 11px;
+  border: 1px solid #a7c8c544;
+  background: #03131e75;
+  color: #fff5dd;
+  padding: 0 12px;
+  display: block;
+  margin-top: 6px;
+  font-family: inherit;
+  font-size: 16px;
+  line-height: 1.45;
+  height: 42px;
+}
+#letterText {
+  height: 78px;
+  padding: 9px 12px;
+  resize: vertical;
+  line-height: 1.45;
+}
+.letterDialog :is(input, textarea)::placeholder {
+  color: #8fa8ad;
+}
+.letterDialog :is(input, textarea):focus {
+  outline: 1px solid #d7ba80;
+}
+#compose > label,
+.names label,
+.secretTitle {
+  display: block;
+  min-width: 0;
+  flex: 1;
+  margin-top: 12px;
+  color: #f4dcb0;
+}
+.secretTitle {
+  margin-top: 16px;
+}
+.letterDialog .cardTabs {
+  margin: 8px 0 11px;
+}
+.letterDialog .cardTabs button {
+  font-size: 13px;
+  white-space: nowrap;
+}
+#sceneInfo {
+  color: #e6ca96;
+  font-size: 12px;
+  margin-bottom: 0;
+}
+#contactPanel,
+#giftPanel {
+  text-align: center;
+  padding: 13px 8px 1px;
+  border: 1px dashed #bda37266;
+  border-radius: 14px;
+}
+#attachGift,
+#sharePost,
+#copyMessage {
+  color: #ffdfa8;
+  font-size: 15px;
+}
+#contactPanel label {
+  display: inline-block;
+  line-height: 38px;
+}
+#postStatus {
+  color: #ffdc99;
+  line-height: 1.6;
+}
+.postActions {
+  margin-top: 14px;
+  gap: 8px;
+}
+.postActions button,
+.letterDialog .gold,
+#sharePost,
+#copyMessage,
+#visit {
+  min-height: 44px;
+  border-radius: 24px;
+  font-size: 14px;
+}
+.postActions button {
+  flex: 1;
+  border: 1px solid #f4d7a050;
+  color: #f9e4bf;
+}
+.letterDialog .gold,
+#revealGift {
+  background: linear-gradient(110deg, #ffe8b3, #f0bc77);
+  color: #17292c;
+  font-weight: 600;
+}
+#ready,
+.letterDialog#inside {
+  text-align: center;
+}
+#ready > svg {
+  width: 94px;
+  display: block;
+  margin: 24px auto 17px;
+  color: #f2d08f;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.5;
+}
+#ready strong {
+  font-size: 20px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+#ready p {
+  margin: 12px 0 20px;
+}
+#ready #postUrl {
+  font-size: 14px;
+  color: #b4cacc;
+}
+#copyPost,
+#sharePost {
+  margin-top: 10px;
+  width: 100%;
+}
+#messageBody {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.9;
+  text-align: center;
+  user-select: text;
+  padding: 20px 6px;
+  font-size: 17px;
+}
+#messageBody img {
+  display: block;
+  margin: 0 auto 18px;
+  width: min(94%, 315px);
+  border-radius: 12px;
+}
+#visit {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  color: #ffe0a5;
+  border: 1px solid #d8b88080;
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+@media (max-width: 490px) {
+  .letterDialog {
+    padding: 17px;
+  }
+  .letterDialog p {
+    font-size: 12px;
+  }
+  .letterDialog header {
+    margin-bottom: 6px;
+  }
+}
+/* Only the cover is visible until the camera reaches its overhead position. */
+.letterOnly,
+#paperTree,
+.receiving main :is(#looks, #rail, #hint, #openLooks, form, #fallback),
+.receiving h1[hidden] {
+  display: none !important;
+}
+.receiving main {
+  color: #ffedc9;
+  padding-top: max(4vh, env(safe-area-inset-top));
+  padding-bottom: max(3.5vh, env(safe-area-inset-bottom));
+}
+.receiving main .letterOnly:not(:empty) {
+  display: block !important;
+}
+#addressee,
+#customTitle,
+#letterFoot {
+  position: relative;
+  z-index: 1;
+  text-align: center;
+  overflow-wrap: anywhere;
+  max-width: 90vw;
+  text-shadow: 0 2px 10px #040b14a8;
+}
+.receiving #addressee.letterOnly:not(:empty) {
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin: 0 auto clamp(12px, 2vh, 24px);
+  color: #ffe1a1;
+  letter-spacing: 0.17em;
+  font:
+    500 clamp(15px, 2.2vh, 21px) / 1.4 'Songti SC',
+    'STSong',
+    serif;
+}
+#addressee::before,
+#addressee::after {
+  content: '';
+  height: 1px;
+  width: min(10vw, 62px);
+  background: linear-gradient(90deg, transparent, #efcf8e9c);
+  flex: none;
+}
+#addressee::after {
+  transform: rotate(180deg);
+}
+.receiving h1 {
+  width: min(44vh, 72vw, 430px);
+  margin: 0;
+}
+#customTitle {
+  color: #ffe7ad;
+  font:
+    500 clamp(23px, min(7vw, 4.6vh), 45px) / 1.35 'Songti SC',
+    'STSong',
+    serif;
+  letter-spacing: 0.09em;
+  max-width: min(87vw, 730px);
+  text-wrap: balance;
+}
+#letterFoot {
+  margin: 0 auto;
+  min-height: clamp(105px, 15vh, 155px);
+  width: min(92vw, 600px);
+  letter-spacing: 0.045em;
+}
+#face {
+  touch-action: none;
+  user-select: none;
+}
+#frontLine {
+  font:
+    500 clamp(16px, 2.25vh, 22px) / 1.6 'Songti SC',
+    'STSong',
+    serif;
+  letter-spacing: 0.06em;
+  text-wrap: balance;
+}
+#signature {
+  margin: 6px 0;
+  color: #e6c894;
+  font:
+    14px/1.5 'Songti SC',
+    'STSong',
+    serif;
+  letter-spacing: 0.1em;
+}
+#signature:empty {
+  display: none;
+}
+#unfold {
+  flex-direction: column;
+  gap: 0;
+  color: #ffdfa6;
+  letter-spacing: 0.17em;
+  font-size: 13px;
+  min-height: 52px;
+  margin-top: 6px;
+  text-shadow: inherit;
+}
+#unfold svg {
+  width: 19px;
+  height: 19px;
+  stroke-width: 1.25;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #unfold svg {
+    animation: invite 2.35s ease-in-out infinite;
+  }
+  #revealed {
+    animation: openNote 0.65s ease both;
+  }
+}
+@keyframes invite {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: translateY(2px);
+  }
+  50% {
+    opacity: 1;
+    transform: translateY(-4px);
+  }
+}
+@keyframes openNote {
+  from {
+    opacity: 0;
+    transform: translateY(9px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+#revealed {
+  font-size: 15px;
+  line-height: 2;
+  padding-top: 5px;
+}
+#revealed button {
+  font-size: 14px;
+  min-height: 44px;
+  border-radius: 24px;
+  padding: 0 19px;
+  margin-top: 12px;
+}
+#fold {
+  margin-left: 8px;
+  color: #ffe2af;
+  border: 1px solid #f8d6a54d;
+  background: #03141b55;
+}
+#leavePreview {
+  position: fixed;
+  top: max(12px, env(safe-area-inset-top));
+  left: 12px;
+  z-index: 3;
+  font-size: 13px;
+  padding: 9px 12px;
+  color: #ffedbf;
+  border: 1px solid #ffe7bf5c;
+  background: #07212bcb;
+  border-radius: 26px;
+}
+#letterError {
+  color: #ffe1ad;
+  text-align: center;
+  padding: 38vh 10vw;
+}
+.flat.receiving #stage:not([data-mode='code']) #paperTree {
+  display: block !important;
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 78%;
+  height: 90%;
+  fill: #ffd180;
+  stroke: none;
+}
+@media (max-width: 810px) {
+  .receiving main.hosted:not(.editing) {
+    padding-bottom: max(78px, env(safe-area-inset-bottom));
+  }
+  .receiving:has(#leavePreview:not([hidden])) main {
+    padding-top: max(54px, env(safe-area-inset-top));
+  }
+}
+@media (max-height: 565px) and (min-aspect-ratio: 1.4) {
+  .receiving main::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(90deg, transparent 32%, #0c102382 69%, #100e2055);
+  }
+  .receiving main {
+    padding: 3vh 1vw;
+    grid-template-columns: 50% 50%;
+    grid-template-rows: 1fr auto auto 1fr;
+    column-gap: 0;
+  }
+  .receiving #stage {
+    grid-row: 1/5;
+  }
+  .receiving #addressee {
+    grid-column: 2;
+    align-self: end;
+    max-width: 42vw;
+  }
+  .receiving h1,
+  .receiving #customTitle {
+    grid-column: 2;
+    width: 32vw;
+    margin-bottom: 3vh;
+  }
+  .receiving #letterFoot {
+    grid-column: 2;
+    max-width: 45vw;
+  }
+  .receiving #unfold {
+    margin-top: 0;
+  }
+  #frontLine {
+    font-size: 14px;
+  }
+}
