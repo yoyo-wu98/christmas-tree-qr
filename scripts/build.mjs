@@ -16,7 +16,7 @@ const bundle = await build({
   target: ['safari15', 'chrome94'],
 });
 const licenses = await Promise.all(
-  ['three/LICENSE', 'qrcode/license', 'dijkstrajs/LICENSE.md'].map((name) =>
+  ['three/LICENSE', 'qrcode/license', 'dijkstrajs/LICENSE.md', 'fflate/LICENSE'].map((name) =>
     read('node_modules/' + name),
   ),
 );
@@ -46,5 +46,8 @@ const viewer = await build({
 });
 await writeFile(
   new URL('g.html', docs),
-  (await read('src/viewer.html')).replace('%%VIEWER%%', () => viewer.outputFiles[0].text),
+  (await read('src/viewer.html')).replace(
+    '%%VIEWER%%',
+    () => '/*!\n' + licenses.at(-1) + '*/\n' + viewer.outputFiles[0].text,
+  ),
 );

@@ -1031,6 +1031,12 @@ footer button {
   font-size: 14px;
   color: #ffd6a7;
 }
+#saveGift {
+  width: 100%;
+  margin-top: 6px;
+  color: #ffdfa7;
+  min-height: 40px;
+}
 #makeCard {
   width: 100%;
   background: linear-gradient(125deg, #ffe8b3, #f0bc77);
@@ -1049,6 +1055,17 @@ footer button {
   }
   #markup {
     font-size: 16px;
+    height: clamp(84px, 12vh, 115px);
+  }
+  #cardDialog p {
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  #cardPreview {
+    height: clamp(146px, 26vh, 240px);
+  }
+  #cardPreview img {
+    height: clamp(144px, 26vh - 2px, 238px);
   }
   footer {
     gap: 3.6vw;

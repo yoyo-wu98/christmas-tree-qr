@@ -62,7 +62,9 @@ export async function route(request, bucket, home, viewer) {
   if (method !== 'POST' || !origin) return reply(null, 405, cors);
   const len = Number(request.headers.get('Content-Length'));
   if (!Number.isSafeInteger(len) || len < 30 || len > MAX) return reply(null, 413, cors);
-  if (request.headers.get('Content-Type') !== 'application/octet-stream') return reply(null, 415, cors);
+  // New clients post a Uint8Array without a type. Keep older binary uploads working.
+  const type = request.headers.get('Content-Type');
+  if (type !== null && type !== 'application/octet-stream') return reply(null, 415, cors);
   const bytes = await request.arrayBuffer();
   if (bytes.byteLength !== len) return reply(null, 400, cors);
   // Cap storage, sweep expired gifts on writes and never replace an existing link.

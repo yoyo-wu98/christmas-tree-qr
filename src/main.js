@@ -1,4 +1,5 @@
 import { setupCards } from './cards.js';
+import { QR_LIMIT } from './packet.js';
 import { trees, getOptions, encodePayload } from './settings.js';
 import { setupLooks } from './controls.js';
 import { weather } from './weather.js';
@@ -1080,8 +1081,8 @@ function sync() {
     status.textContent = '请先输入网址或祝福语';
     return false;
   }
-  if (new TextEncoder().encode(txt).length > 800) {
-    status.textContent = '内容较长，请缩短到 800 字节以内';
+  if (new TextEncoder().encode(txt).length > QR_LIMIT) {
+    status.textContent = '内容较长，请缩短到 ' + QR_LIMIT + ' 字节以内';
     return false;
   }
   status.textContent = '';
@@ -1306,7 +1307,7 @@ setupCards((url) => {
   data.value = url;
   data.dispatchEvent(new Event('input'));
   if (sync()) show(1);
-});
+}, download);
 data.value = initial.text;
 if (renderer) setup();
 buildCode(initial.text);

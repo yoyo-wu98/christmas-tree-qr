@@ -19,20 +19,22 @@ test('public storage restricts writes, enforces expiry and never returns active 
       return true;
     },
   };
-  const fetchGift = (method, from = origin, n = 40) =>
+  const fetchGift = (method, from = origin, n = 40, type = 'application/octet-stream') =>
     route(
       new Request('https://example.com' + path, {
         method,
         headers: {
           Origin: from,
           'Content-Length': String(n),
-          'Content-Type': 'application/octet-stream',
+          ...(type ? { 'Content-Type': type } : {}),
         },
         body: method === 'POST' ? new Uint8Array(n) : undefined,
       }),
       bucket,
     );
   assert.equal((await fetchGift('POST', 'https://example.com')).status, 403);
+  assert.equal((await fetchGift('POST', 'https://example.com', 40, null)).status, 403);
+  assert.equal((await fetchGift('POST', origin, 40, 'text/plain')).status, 415);
   assert.equal((await fetchGift('POST', origin, 1048577)).status, 413);
   assert.equal((await fetchGift('POST')).status, 201);
   assert.equal((await fetchGift('POST')).status, 409);
@@ -41,6 +43,9 @@ test('public storage restricts writes, enforces expiry and never returns active 
   objects.get('g/' + id).uploaded = new Date(0);
   assert.equal((await fetchGift('GET')).status, 404);
   assert.equal(objects.size, 0);
+  const mobile = await fetchGift('POST', origin, 40, null);
+  assert.equal(mobile.status, 201);
+  assert.equal(mobile.headers.get('Access-Control-Allow-Origin'), origin);
 });
 test('LAN restricts paths and origins, and stores only until shutdown', async () => {
   const host = '127.0.0.1';

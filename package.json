@@ -10,8 +10,9 @@
     "lan": "node scripts/lan.mjs"
   },
   "dependencies": {
-    "three": "0.180.0",
-    "qrcode": "1.5.4"
+    "fflate": "0.8.4",
+    "qrcode": "1.5.4",
+    "three": "0.180.0"
   },
   "devDependencies": {
     "esbuild": "0.25.12"

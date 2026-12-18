@@ -1,23 +1,6 @@
-import { publish } from './packet.js';
+import { sample } from './sample.js';
+import { directLink, publish } from './packet.js';
 import { renderCard } from './render-card.js';
-
-const sample = `<style>
-*{box-sizing:border-box}
-body{margin:0}
-article{min-height:100vh;overflow:hidden;display:grid;place-content:center;text-align:center;background:radial-gradient(ellipse at top,#246160,#071f30 74%);color:#ffe6b6;font:17px/1.7 serif}
-b{font:54px Georgia;animation:shine 2.8s ease-in-out infinite}
-h1{font-size:clamp(26px,7vw,54px);margin:22px 0 8px;letter-spacing:.16em}
-small{font:italic 22px Georgia}
-p{color:#fffbef;margin:28px 0}
-@keyframes shine{50%{text-shadow:0 0 18px #fff,0 0 60px gold;transform:scale(1.2) rotate(12deg)}}
-</style>
-<article>
-  <b>✦</b>
-  <h1>圣诞快乐</h1>
-  <small>Merry Christmas</small>
-  <p>愿你路过的每一扇窗，<br>都有一盏为你亮起的灯。</p>
-  <div>·　✧　·</div>
-</article>`;
 
 async function photo(file) {
   if (!/^image\/(png|jpeg|webp)$/i.test(file.type) || file.size > 20 * 1024 * 1024)
@@ -44,12 +27,14 @@ async function photo(file) {
     URL.revokeObjectURL(url);
   }
 }
-export function setupCards(onReady) {
+export function setupCards(onReady, download) {
   const $ = (s) => document.querySelector(s),
     panel = $('#cardDialog'),
     html = $('#markup'),
     preview = $('#cardPreview'),
     msg = $('#cardError'),
+    privacy = $('#privacy'),
+    save = $('#saveGift'),
     apply = $('#makeCard'),
     file = $('#photo'),
     pick = $('#htmlFile');
@@ -58,14 +43,27 @@ export function setupCards(onReady) {
     photoData = '',
     pending = false;
   html.value = sample;
-  $('#privacy').textContent = local
-    ? '直连模式 · 仅同一局域网可看。内容通过 HTTP 传到这台电脑，关闭服务或 24 小时后失效。'
-    : '点生成后加密上传至备用站，7 天内可查看。持有二维码或链接的人都能打开，请勿分享敏感内容。';
+  let delayed, direct;
   const refresh = () => {
+    clearTimeout(delayed);
     msg.textContent = '';
+    save.hidden = true;
     preview.replaceChildren();
     const body = kind === 'image' ? photoData : html.value.trim();
     apply.disabled = !body || pending;
+    direct = !local && directLink({ kind, body }, location.href);
+    privacy.hidden = !body;
+    if (local) {
+      privacy.textContent = '仅同一局域网可看。通过 HTTP 传到这台电脑，关闭服务或 24 小时后失效。';
+    } else if (direct) {
+      privacy.textContent = '贺卡直接写入二维码，无需上传。持有完整链接的人都能查看，链接不会自动过期。';
+      if (direct.length > 220) privacy.textContent += '码点较密，建议保存原图扫码。';
+    } else {
+      privacy.textContent =
+        (kind === 'html' ? '贺卡较大，' : '') +
+        '点生成后加密上传至备用站。持有链接的人 7 天内可查看，请勿分享敏感内容。';
+    }
+    apply.textContent = !local && body && !direct ? '加密上传并生成二维码' : '生成圣诞树二维码';
     if (!body) {
       preview.textContent = kind === 'image' ? '先选一张照片' : '输入 HTML 预览效果';
       return;
@@ -90,7 +88,10 @@ export function setupCards(onReady) {
     if (pending) e.preventDefault();
   };
   panel.addEventListener('keydown', (e) => e.stopPropagation());
-  panel.onclose = () => preview.replaceChildren();
+  panel.onclose = () => {
+    clearTimeout(delayed);
+    preview.replaceChildren();
+  };
   const busy = (b) => {
     pending = b;
     for (const button of panel.querySelectorAll('button,input,textarea')) button.disabled = b;
@@ -126,27 +127,44 @@ export function setupCards(onReady) {
     html.value = await f.text();
     refresh();
   };
-  let delayed;
   html.oninput = () => {
     clearTimeout(delayed);
+    apply.disabled = true;
+    save.hidden = true;
     delayed = setTimeout(refresh, 180);
   };
   $('#example').onclick = () => {
     html.value = sample;
     refresh();
   };
+  save.onclick = () => {
+    // Export only the rendered, sandboxed preview. Never put the editor text into a live document.
+    const page =
+      '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
+      '<title>给你的圣诞礼物</title><style>body{margin:0;background:#081d26}img,iframe{display:block;width:100%;height:100vh;height:100dvh;object-fit:contain;border:0}</style>' +
+      preview.firstElementChild.outerHTML;
+    download(new Blob([page], { type: 'text/html;charset=utf-8' }), '圣诞礼物.html');
+  };
   apply.onclick = async () => {
-    clearTimeout(delayed);
     const body = kind === 'image' ? photoData : html.value.trim();
     if (!body) return;
     busy(true);
-    msg.textContent = local ? '正在生成…' : '正在加密分享…';
+    msg.textContent = local || direct ? '正在生成…' : '正在加密分享…';
     try {
       const link = await publish({ kind, body }, local);
       panel.close();
       onReady(link);
     } catch (e) {
-      msg.textContent = e.name === 'Error' ? e.message : '连接分享服务失败，请重试或用 Wi-Fi 直连版';
+      msg.textContent =
+        e.name === 'Error'
+          ? e.message
+          : local
+            ? '请检查电脑和手机的 Wi-Fi 连接。'
+            : kind === 'html'
+              ? '无法连接备用站。试试缩短贺卡或移除内嵌图片，直到显示「无需上传」。'
+              : '无法连接备用站。可以重试，或保存礼物网页发给朋友。';
+      save.hidden = false;
+      save.scrollIntoView({ block: 'nearest' });
     } finally {
       busy(false);
     }
