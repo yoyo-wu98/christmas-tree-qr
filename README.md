@@ -42,7 +42,7 @@
 
 极光与云雾随时间漂移。雪花分布在树前和树后，俯瞰时会给扫码区留出空间，导出的 PNG 不包含天气效果。系统开启「减少动态效果」时，默认关闭自动环绕、星光摇曳和飘雪。3D 画面需要 WebGL 2，不支持的设备仍可以生成并保存平面二维码。
 
-城市剪影包括上海、北京、广州、深圳、香港、杭州、重庆、武汉、西安、成都、巴黎、伦敦、东京、纽约、悉尼和新加坡。轮廓用 Canvas 绘制。构图参考了[上海日落](https://unsplash.com/photos/_klbOmCI05I)、[香港港湾](https://unsplash.com/photos/dsu9OnZABmg)、[伦敦河岸](https://unsplash.com/photos/WXSmnpNzgPk)和[东京塔与富士山](https://tramping.exblog.jp/9493451/)的摄影作品。
+城市剪影包括上海、北京、广州、深圳、香港、杭州、重庆、武汉、西安、成都、巴黎、伦敦、东京、纽约、悉尼和新加坡。城市剪影在独立画布上分层虚化，远处山脊和楼群更柔和，近处地标保留轮廓。树和二维码不参与虚化。构图参考了[上海日落](https://unsplash.com/photos/_klbOmCI05I)、[香港港湾](https://unsplash.com/photos/dsu9OnZABmg)、[伦敦河岸](https://unsplash.com/photos/WXSmnpNzgPk)和[东京塔与富士山](https://tramping.exblog.jp/9493451/)的摄影作品。
 
 ## 本地运行
 

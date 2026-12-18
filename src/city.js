@@ -347,6 +347,47 @@ function landmark(c, name, x, y, size, ink) {
   c.restore();
 }
 
+// Blur only the cached skyline. Each pass softens the layers already painted,
+// so the hills and distant buildings fall farther out of focus than the landmarks.
+function depthPass(ctx, scale) {
+  const source = ctx.canvas;
+  const { width, height } = source;
+  const pixels = scale * ctx.getTransform().a;
+  const pad = Math.ceil(pixels * 10);
+  const buffer = document.createElement('canvas');
+  if ('filter' in ctx) {
+    buffer.width = width + pad * 2;
+    buffer.height = height + pad;
+  }
+  const b = buffer.getContext('2d');
+  return (radius) => {
+    const sigma = radius * pixels;
+    ctx.save();
+    ctx.resetTransform();
+    ctx.globalCompositeOperation = 'copy';
+    if ('filter' in ctx) {
+      // Extend the edge pixels so the riverbank stays opaque at the viewport edges.
+      b.clearRect(0, 0, buffer.width, buffer.height);
+      b.drawImage(source, pad, 0);
+      b.drawImage(source, 0, 0, 1, height, 0, 0, pad, height);
+      b.drawImage(source, width - 1, 0, 1, height, pad + width, 0, pad, height);
+      b.drawImage(buffer, 0, height - 1, buffer.width, 1, 0, height, buffer.width, pad);
+      ctx.filter = 'blur(' + sigma + 'px)';
+      ctx.drawImage(buffer, -pad, 0);
+    } else {
+      // Some mobile canvases lack filters. Average at lower resolution instead.
+      const w = Math.max(1, Math.round(width / (2 * sigma)));
+      const h = Math.max(1, Math.round(height / (2 * sigma)));
+      buffer.width = w;
+      buffer.height = h;
+      b.imageSmoothingQuality = 'high';
+      b.drawImage(source, 0, 0, w, h);
+      ctx.drawImage(buffer, 0, 0, width, height);
+    }
+    ctx.restore();
+  };
+}
+
 export function drawCity(c, w, h, city, sky, rand) {
   if (city === 'none') return;
   const tones = palette[sky],
@@ -354,6 +395,7 @@ export function drawCity(c, w, h, city, sky, rand) {
   const slim = w / h < 0.94,
     scale = Math.min(w * 0.00395, h * 0.00272),
     base = Math.floor(h * (slim ? 0.599 : 0.661));
+  const soften = depthPass(c, Math.max(1.05, scale));
   const natural = city === 'hangzhou',
     low = natural || ['sydney', 'singapore', 'xian', 'paris', 'wuhan', 'london'].includes(city);
   const left = w * (slim ? 0.112 : 0.18),
@@ -419,12 +461,15 @@ export function drawCity(c, w, h, city, sky, rand) {
   }
   if (natural) {
     ridge(6, 23, 14, tones[2]);
+    soften(2.55);
     ridge(3, 14, 15, tones[3]);
   } else {
     row(0, tones[1] + 'bc');
     row(1, tones[2]);
+    soften(2.55);
     row(2, tones[3]);
   }
+  soften(1.82);
   if (natural) {
     for (const [cx, peak] of [
       [left, 21],
@@ -491,4 +536,6 @@ export function drawCity(c, w, h, city, sky, rand) {
     );
   }
   c.restore();
+  // The river and its reflection share the soft focus of the nearest bank.
+  soften(1.42);
 }
