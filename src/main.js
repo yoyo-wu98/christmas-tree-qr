@@ -1,6 +1,6 @@
 import { QR_LIMIT } from './packet.js';
 import { cameraAngles, cameraFrame, flightProgress, overheadHeading } from './camera.js';
-import { exampleLetter, giftType, readLetter } from './letter.js';
+import { exampleLetter, giftType, newCardLink, readLetter, readNewCardScene } from './letter.js';
 import { setupPost, showCover } from './post.js';
 import { trees, getOptions, encodePayload } from './settings.js';
 import { setupLooks } from './controls.js';
@@ -29,13 +29,14 @@ try {
 if (!letter) document.title = '雪夜圣诞树 · Merry Christmas';
 const starter =
   !letter && location.protocol === 'https:' && new URLSearchParams(location.search).get('write') === '1';
+const newScene = letter ? null : readNewCardScene(location.href);
 const initial =
   letter || (starter ? exampleLetter(location.href) : JSON.parse($('#payload').textContent));
 addEventListener('hashchange', () => {
   if (letter || location.hash.startsWith('#letter1.')) location.reload();
 });
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
-const options = getOptions(initial.options, motion.matches);
+const options = getOptions(newScene || initial.options, motion.matches);
 let theme = trees[options.tree];
 const atmosphere = weather($('#weather'), $('#particles'), options);
 const { cos, sin, sqrt, abs, PI, round, min, max, pow, exp, hypot } = Math,
@@ -1400,8 +1401,10 @@ function preview(draft, back) {
   };
 }
 if (letter) {
-  if (!location.hash && new URLSearchParams(location.search).get('letter') === 'example') {
-    for (const action of document.querySelectorAll('.makeYourOwn')) action.hidden = false;
+  const editor = newCardLink(location.href, letter.options);
+  for (const action of document.querySelectorAll('.makeYourOwn')) {
+    action.href = editor;
+    action.hidden = false;
   }
   showCover(letter, qrImage);
 } else {
@@ -1446,5 +1449,6 @@ if (starter) {
   $('#toName').value = initial.to;
   $('#fromName').value = initial.from;
   $('#letterLine').value = initial.line;
-  $('#writeLetter').click();
 }
+if (starter || newScene) $('#writeLetter').click();
+if (newScene) $('#letterText').value = '';

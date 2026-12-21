@@ -439,12 +439,31 @@ footer {
   padding-top: 5px;
 }
 .makeYourOwn:not([hidden]) {
-  display: block;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: fit-content;
+  min-height: 44px;
   margin: 8px auto 0;
-  padding: 6px 0;
-  color: #ffe2ac;
+  padding: 0 18px;
+  border-radius: 24px;
+  color: #ffdf9f;
   font-size: 14px;
-  text-underline-offset: 4px;
+  letter-spacing: 0.05em;
+  text-decoration: none;
+  touch-action: manipulation;
+}
+.makeYourOwn svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+}
+.makeYourOwn:is(:hover, :focus-visible) {
+  background: #ffdfa414;
+  color: #fff2d9;
 }
 #revealed button {
   font-size: 14px;

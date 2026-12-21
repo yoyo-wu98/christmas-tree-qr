@@ -1,6 +1,7 @@
 import { receive } from './packet.js';
 import { renderCard } from './render-card.js';
 const root = document.querySelector('#gift');
+if (location.hostname === 'agent-ktud.upma.page') document.body.classList.add('hosted');
 async function show() {
   try {
     const card = await receive(

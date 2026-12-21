@@ -16,6 +16,27 @@ const unpack = (value) =>
   Uint8Array.from(atob(value.replaceAll('-', '+').replaceAll('_', '/')), (c) => c.charCodeAt(0));
 const invalid = '这封信的链接不完整，请让对方重新发送。';
 
+// Start from a clean URL. Only the visual settings travel to the next author.
+export function newCardLink(page, options) {
+  const editor = new URL('./?write=new', page.startsWith('file:') ? domestic : page);
+  editor.hash = new URLSearchParams(getOptions(options)).toString();
+  return editor.href;
+}
+
+export function readNewCardScene(page) {
+  const url = new URL(page);
+  if (url.searchParams.get('write') !== 'new') return null;
+  const values = new URLSearchParams(url.hash.slice(1));
+  return getOptions({
+    tree: values.get('tree'),
+    sky: values.get('sky'),
+    city: values.get('city'),
+    snow: values.has('snow') ? Number(values.get('snow')) : defaults.snow,
+    motion: values.get('motion') !== 'false',
+    stars: values.get('stars') !== 'false',
+  });
+}
+
 // A public example and its editable starting point share the same stationery.
 export function exampleLetter(page) {
   const reader = new URL('g.html#A1', page.startsWith('https:') ? page : domestic);

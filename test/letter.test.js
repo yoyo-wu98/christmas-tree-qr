@@ -1,7 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
-import { readLetter, makeLetter, giftType, webLink } from '../src/letter.js';
+import {
+  readLetter,
+  makeLetter,
+  newCardLink,
+  readNewCardScene,
+  giftType,
+  webLink,
+} from '../src/letter.js';
 import { defaults } from '../src/settings.js';
 
 const base = 'https://agent-ktud.upma.page/';
@@ -97,4 +104,40 @@ test('a shared photo opens its tree first and fetches the wrapped photo only on 
   const hash = new URL(opened.text).hash.slice(1);
   assert.deepEqual(await receive(hash, false, { cloud: CLOUD }), card);
   assert.equal(calls.mock.callCount(), 2);
+});
+
+test('recipient starts a new letter with only the received scene and an independent destination', () => {
+  const options = { tree: 'rose', sky: 'moon', city: 'paris', stars: false, motion: false, snow: 0 };
+  for (const home of [
+    base,
+    'https://yoyo-wu98.github.io/christmas-tree-qr/',
+    'http://192.168.1.2:8765/',
+  ]) {
+    const original = makeLetter({ ...letter, options }, home);
+    const incoming = readLetter(original);
+    const editor = newCardLink(original, { ...incoming.options, ...incoming });
+    assert.equal(editor.split('#')[0], home + '?write=new');
+    assert.equal(readLetter(editor), null);
+    assert.deepEqual(readNewCardScene(editor), options);
+    assert.deepEqual(
+      [...new URLSearchParams(new URL(editor).hash.slice(1)).keys()].sort(),
+      Object.keys(options).sort(),
+    );
+    const next = makeLetter(
+      { ...letter, to: '另一人', text: '第二封信', options: readNewCardScene(editor) },
+      editor,
+    );
+    assert.equal(next.split('#')[0], home + '?letter=1');
+    assert.equal(readLetter(next).text, '第二封信');
+    assert.equal(readLetter(original).text, letter.text);
+  }
+});
+
+test('a scanned gift starts from safe defaults, independently of the demo editor', () => {
+  assert.deepEqual(readNewCardScene(base + '?write=new'), defaults);
+  assert.equal(readNewCardScene(base + '?write=1'), null);
+  assert.deepEqual(
+    readNewCardScene(base + '?write=new#tree=foo&snow=25&to=private&text=hidden'),
+    defaults,
+  );
 });
