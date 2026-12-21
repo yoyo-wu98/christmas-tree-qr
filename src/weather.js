@@ -199,12 +199,11 @@ export function weather(paper, canvas, options) {
   }
   function paint(now, tilt) {
     const mask = Math.min(1, Math.max(0, (tilt - 0.65) / 0.29));
-    if (
-      !dirty &&
-      mask === maskAmount &&
-      ((!options.stars && !options.snow && !options.motion) || now - last < 32)
-    )
-      return;
+    // The snow cutout changes during the approach. Keep its 30 Hz budget,
+    // but always clear the last flakes before the QR becomes interactive.
+    const settled = (mask === 0 || mask === 1) && mask !== maskAmount;
+    if (!dirty && !settled && now - last < 32) return;
+    if (!dirty && mask === maskAmount && !options.stars && !options.snow && !options.motion) return;
     maskAmount = mask;
     const dt = last < 0 ? 0 : Math.min(0.12, (now - last) * 0.001);
     last = now;
@@ -267,8 +266,7 @@ export function weather(paper, canvas, options) {
           (w + 152)) -
         76;
       const y =
-        ((f.v * (h + 48) + drift * f.speed * (18 + 104 * q) + 6 * Math.sin(phase) + h + 48) %
-          (h + 48)) -
+        ((f.v * (h + 48) + drift * f.speed * (18 + 104 * q) + 6 * Math.sin(phase) + h + 48) % (h + 48)) -
         24;
       const r = 0.5 + q * 2.3 + Math.max(0, q - 0.83) * 19;
       const alpha = (0.38 + 0.37 * q) * Math.max(0, Math.min(1, (h - y) / (0.18 * h), y / (0.09 * h)));

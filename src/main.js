@@ -1,5 +1,5 @@
 import { QR_LIMIT } from './packet.js';
-import { cameraAngles, overheadHeading } from './camera.js';
+import { cameraAngles, cameraFrame, flightProgress, overheadHeading } from './camera.js';
 import { exampleLetter, giftType, readLetter } from './letter.js';
 import { setupPost, showCover } from './post.js';
 import { trees, getOptions, encodePayload } from './settings.js';
@@ -981,30 +981,20 @@ function render() {
   const baseTop = 3.71 * s;
   const high = (yPeak + baseTop + hypot(yPeak - baseTop, 0.67)) / 2;
   const center = (high + yLow) * 0.5 * (1 - smooth(0.69, 1, t));
-  const minH = high - yLow + 0.39;
-  const aspect = canvas.width / canvas.height;
-  const raw = max(minH, 7.92 / aspect);
-  // Snap the final camera's projected grid to the display without snapping an object.
-  const step = max(1, Math.floor((min(canvas.height, canvas.width) * cell) / 7.65));
-  const snapped = (canvas.height * cell) / step;
-  const target = snapped / raw < 1.11 ? snapped : raw;
-  const fH = mix(raw, target, smooth(0.73, 1, t)),
-    fW = fH * aspect;
+  const { height: fH, width: fW, dx, dy } = cameraFrame(canvas.width, canvas.height, N, cell);
   cam.left = -fW / 2;
   cam.right = fW / 2;
   cam.top = fH / 2;
   cam.bottom = -fH / 2;
   cam.quaternion.setFromEuler(new T.Euler(-theta, turn, 0, 'YXZ'));
   cam.position.set(0, center, 22).applyQuaternion(cam.quaternion);
-  if (target === snapped) {
-    const amount = ((smooth(0.86, 1, t) * cell) / step) * 0.5;
-    cam.translateX(((canvas.width - N * step) % 2) * amount);
-    cam.translateY(-((canvas.height - N * step) % 2) * amount);
-  }
+  cam.translateX(dx);
+  cam.translateY(-dy);
   cam.updateProjectionMatrix();
   renderer.render(scene, cam);
 }
 let dragSpeed = 0,
+  lastTilt = -1,
   flight = null,
   autoSpin = !motion.matches;
 const orbit = $('#orbit'),
@@ -1041,13 +1031,13 @@ function update(t) {
   if (resizePending) resize();
   const dt = min(0.14, max(0, (t - last) / 1000));
   last = t;
-  if (flight && !drag) {
+  // A tap should not brake the orbit while waiting for pointerup.
+  const controlling = drag && dragged;
+  if (flight && !controlling) {
     const f = flight;
     f.time += dt;
     const u = motion.matches ? 1 : clamp(f.time / f.duration);
-    // Mix a long ease with a short response and preserve the last swipe velocity.
-    const pos = mix(u * u * (3 - 2 * u), u * u * u * (10 + u * (6 * u - 15)), 0.25);
-    anim = clamp(mix(f.from, dest, pos) + f.v * u * (1 - u) ** 3 * (1 + 3 * u));
+    anim = mix(f.from, dest, flightProgress(u, f.entry));
     if (u >= 1) {
       anim = dest;
       flight = null;
@@ -1055,7 +1045,7 @@ function update(t) {
     }
     changed = true;
   }
-  if (!flight && !drag && anim === 0 && renderer) {
+  if (!flight && !controlling && anim === 0 && renderer) {
     const speed = autoSpin ? 0.114 * smooth(1450, 2900, t - lastDrag) : 0;
     if (abs(dragSpeed) > 0.001 || speed > 0) {
       const delta = (dragSpeed * (1 - exp(-4.8 * dt))) / 4.8 + speed * dt;
@@ -1066,10 +1056,13 @@ function update(t) {
   if (changed) {
     render();
     changed = false;
-    if (Number(manual.value) !== round(anim * 1000)) manual.value = String(round(anim * 1000));
-    const degrees = Math.round((cameraAngles(yaw, heading, anim).theta * 180) / PI);
-    manual.setAttribute('aria-valuetext', degrees + ' 度');
-    $('#angle').textContent = degrees + '°';
+    if (!letter && lastTilt !== anim) {
+      lastTilt = anim;
+      if (Number(manual.value) !== round(anim * 1000)) manual.value = String(round(anim * 1000));
+      const degrees = round((cameraAngles(yaw, heading, anim).theta * 180) / PI);
+      manual.setAttribute('aria-valuetext', degrees + ' 度');
+      $('#angle').textContent = degrees + '°';
+    }
     const mode = anim === 1 ? 'code' : anim === 0 ? 'tree' : 'moving';
     if (stage.dataset.mode !== mode) {
       stage.dataset.mode = mode;
@@ -1078,7 +1071,7 @@ function update(t) {
         $('#revealed').hidden = mode !== 'code';
       }
     }
-    spin.disabled = anim !== 0;
+    if (!letter && spin.disabled !== (anim !== 0)) spin.disabled = anim !== 0;
   }
   atmosphere.paint(t, renderer || letter ? anim : 1);
   requestAnimationFrame(update);
@@ -1099,9 +1092,10 @@ function show(next, velocity = 0) {
       // Carry idle motion into the shared progress curve, never into a separate spin.
       velocity = max(velocity, min(0.2, orbitRate / (heading - yaw)));
     }
-    const duration = (0.36 + 1.79 * sqrt(abs(d))) * (abs(velocity) > 0.22 ? 0.67 : 1);
-    const v = Math.sign(d) * min(1.55 * abs(d), max(0, velocity * duration * Math.sign(d)));
-    flight = { from: anim, time: 0, duration, v };
+    const speed = max(0, velocity / d);
+    const distance = sqrt(abs(d));
+    const duration = min(0.36 + 1.79 * distance, max(0.24 + 0.46 * distance, 1.35 / speed));
+    flight = { from: anim, time: 0, duration, entry: min(1.35, speed * duration) };
   } else {
     flight = null;
     anim = dest;
@@ -1169,7 +1163,6 @@ $('#toCode').onclick = () => {
 function beginDrag(e) {
   if (!e.isPrimary || e.button !== 0 || (!renderer && !letter)) return;
   dragged = false;
-  dragSpeed = 0;
   drag = {
     origin: anim,
     x: e.clientX,
@@ -1189,7 +1182,9 @@ function moveDrag(e) {
     dy = y - drag.oy;
   if (!dragged && hypot(dx, dy) < 5) return;
   if (!dragged) {
+    drag.origin = anim;
     drag.tilt = abs(dy) > abs(dx) || anim > 0.93;
+    dragSpeed = 0;
     flight = null;
   }
   dragged = true;
