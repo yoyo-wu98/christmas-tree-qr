@@ -889,43 +889,12 @@ footer {
 footer button {
   gap: 5px;
 }
-#cardDialog {
-  color: #f4f7ee;
-  background: linear-gradient(138deg, #123840, #0a1c29 69%);
-  border: 1px solid #d4aa685c;
-  border-radius: 24px;
-  padding: 22px 24px;
-  width: min(92vw, 470px);
-  max-height: 92vh;
-  max-height: 92dvh;
-  box-shadow: 0 24px 100px #010812a8;
-  scrollbar-width: thin;
-  font-size: 15px;
-  overscroll-behavior: contain;
-}
-#cardDialog::backdrop {
-  background: #030c16af;
-  backdrop-filter: blur(9px);
-}
-#cardDialog header,
 .fileTools,
 #photoTools:not([hidden]) {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-}
-#cardTitle {
-  font-size: 19px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  color: #ffe3ac;
-}
-#cancelCard {
-  width: 34px;
-  height: 34px;
-  background: #ffffff0e;
-  border-radius: 50%;
 }
 .cardTabs {
   display: flex;
@@ -992,30 +961,21 @@ footer button {
   padding: 10px;
   font: 14px/1.45 monospace;
 }
-#cardDialog p {
-  font-size: 13px;
-  color: #bdcfd1;
-  line-height: 1.58;
-  margin: 0.55em 0;
-}
-.cardCaption {
-  font-size: 14px;
-  margin: 14px 0 7px;
-}
 #cardPreview {
   display: grid;
   place-items: center;
   background: #04111a80;
   border: 1px solid #96b2b62e;
   border-radius: 13px;
-  height: clamp(160px, 28vh, 280px);
+  margin-top: 10px;
+  height: clamp(105px, 18vh, 188px);
   color: #abc4c6;
   overflow: hidden;
   font-size: 14px;
 }
 #cardPreview img {
-  max-width: 100%;
-  height: clamp(158px, 28vh - 2px, 278px);
+  width: 100%;
+  height: clamp(103px, 18vh - 2px, 186px);
   object-fit: contain;
 }
 #cardPreview iframe {
@@ -1027,45 +987,16 @@ footer button {
 #cardPreview:has(iframe) {
   display: block;
 }
-#cardError {
-  font-size: 14px;
-  color: #ffd6a7;
-}
 #saveGift {
   width: 100%;
   margin-top: 6px;
   color: #ffdfa7;
   min-height: 40px;
 }
-#makeCard {
-  width: 100%;
-  background: linear-gradient(125deg, #ffe8b3, #f0bc77);
-  color: #182a32;
-  border-radius: 24px;
-  height: 44px;
-  font-weight: 600;
-  margin-top: 9px;
-}
-#cardDialog [hidden] {
-  display: none;
-}
 @media (max-width: 550px) {
-  #cardDialog {
-    padding: 16px;
-  }
   #markup {
     font-size: 16px;
     height: clamp(84px, 12vh, 115px);
-  }
-  #cardDialog p {
-    font-size: 12px;
-    line-height: 1.5;
-  }
-  #cardPreview {
-    height: clamp(146px, 26vh, 240px);
-  }
-  #cardPreview img {
-    height: clamp(144px, 26vh - 2px, 238px);
   }
   footer {
     gap: 3.6vw;

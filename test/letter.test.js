@@ -72,3 +72,29 @@ test('the public sample has a matching editable gift on both public hosts', () =
     assert.deepEqual(readLetter(makeLetter(sample, root + '?write=1', randomBytes(12))), sample);
   }
 });
+
+test('a shared photo opens its tree first and fetches the wrapped photo only on reveal', async (t) => {
+  const { publish, receive, CLOUD } = await import('../src/packet.js');
+  const card = { kind: 'image', body: 'data:image/jpeg;base64,QQ==' };
+  let uploaded, path;
+  const calls = t.mock.method(globalThis, 'fetch', async (url, init) => {
+    if (init.method === 'POST') {
+      path = url;
+      uploaded = init.body;
+      return new Response(null, { status: 201 });
+    }
+    assert.equal(url, path);
+    assert.equal(init.referrerPolicy, 'no-referrer');
+    return new Response(uploaded);
+  });
+  const inner = await publish(card, false, base);
+  const share = makeLetter({ ...letter, kind: 'gift', text: inner }, base + '?write=1');
+  assert.equal(share.split('#')[0], base + '?letter=1');
+  assert.notEqual(share, inner);
+  const opened = readLetter(share);
+  assert.equal(giftType(opened.text, share), 'cloud');
+  assert.equal(calls.mock.callCount(), 1);
+  const hash = new URL(opened.text).hash.slice(1);
+  assert.deepEqual(await receive(hash, false, { cloud: CLOUD }), card);
+  assert.equal(calls.mock.callCount(), 2);
+});

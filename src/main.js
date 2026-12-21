@@ -1,6 +1,5 @@
-import { setupCards } from './cards.js';
 import { QR_LIMIT } from './packet.js';
-import { exampleLetter, readLetter } from './letter.js';
+import { exampleLetter, giftType, readLetter } from './letter.js';
 import { setupPost, showCover } from './post.js';
 import { trees, getOptions, encodePayload } from './settings.js';
 import { setupLooks } from './controls.js';
@@ -1094,9 +1093,19 @@ function show(next, velocity = 0) {
   labels();
   changed = true;
 }
+// Keep scan targets out of the editor's copyable text when a gift is attached.
+let attachment = '';
+function getContent() {
+  return attachment || data.value.trim();
+}
+function setScanTarget({ text, kind }) {
+  attachment = kind === 'contact' || giftType(text, location.href) ? text : '';
+  data.value = attachment ? '' : text;
+  data.placeholder = attachment ? '已藏好礼物 · 输入文字可替换' : '输入网址或祝福语';
+}
 function sync() {
   if (letter) return true;
-  const txt = data.value.trim();
+  const txt = getContent();
   if (!txt) {
     status.textContent = '请先输入网址或祝福语';
     return false;
@@ -1114,7 +1123,7 @@ function sync() {
 }
 function toggle() {
   if (letter) return show(!dest);
-  const dirty = data.value.trim() !== value;
+  const dirty = getContent() !== value;
   if (!sync()) {
     data.focus();
     return;
@@ -1260,12 +1269,10 @@ $('form').addEventListener('submit', (e) => {
   toggle();
 });
 data.oninput = () => {
+  attachment = '';
+  data.placeholder = '输入网址或祝福语';
   status.textContent = '';
-  go.textContent = !renderer
-    ? '生成二维码'
-    : dest && data.value.trim() === value
-      ? '回到树前'
-      : '俯视扫码';
+  go.textContent = !renderer ? '生成二维码' : dest && getContent() === value ? '回到树前' : '俯视扫码';
 };
 data.addEventListener('focus', () => data.select());
 addEventListener('keydown', (e) => {
@@ -1274,6 +1281,18 @@ addEventListener('keydown', (e) => {
     show(0);
   }
 });
+function drawPosterTree(ctx) {
+  // Render the same scene from the front, independent of the phone aspect ratio.
+  try {
+    renderer.setPixelRatio(1);
+    renderer.setSize(1170, 1310, false);
+    render();
+    ctx.drawImage(canvas, 135, 300);
+  } finally {
+    resize();
+    render();
+  }
+}
 function saveOverhead(q) {
   // Project the same scene into the PNG, with four or more modules of quiet space.
   const ctx = q.getContext('2d');
@@ -1371,16 +1390,23 @@ function preview(draft, back) {
   };
 }
 if (letter) {
+  if (!location.hash && new URLSearchParams(location.search).get('letter') === 'example') {
+    for (const action of document.querySelectorAll('.makeYourOwn')) action.hidden = false;
+  }
   showCover(letter, qrImage);
 } else {
-  const attach = setupPost(options, preview);
-  setupCards((url) => {
-    if (attach(url)) return;
-    data.value = url;
-    data.dispatchEvent(new Event('input'));
-    if (sync()) show(1);
-  }, download);
-  data.value = initial.text;
+  setScanTarget(initial);
+  setupPost({
+    options,
+    preview,
+    download,
+    drawTree: renderer && drawPosterTree,
+    getContent,
+    setContent(letter) {
+      setScanTarget(letter);
+      resetView(letter.text);
+    },
+  });
 }
 if (!renderer) document.documentElement.classList.add('flat');
 if (renderer) setup();

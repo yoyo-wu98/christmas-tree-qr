@@ -93,13 +93,18 @@ export async function publish(card, local, page = location.href) {
     clearTimeout(timer);
   }
 }
-export async function receive(fragment, local) {
+export async function receive(fragment, local, { cloud = '', signal } = {}) {
   if (!local && /^(A1|H1)/.test(fragment)) return { kind: 'html', body: unpack(fragment) };
   if (!(local ? /^L[\w-]{24}$/ : /^S[\w-]{22}$/).test(fragment)) throw Error('这个分享地址不完整');
   const s = fragment.slice(1);
   const key = decode(s);
   const path = local ? '/api/gifts/' + s : await address(key);
-  const response = await fetch(path, { credentials: 'omit', cache: 'no-store' });
+  const response = await fetch(local ? path : cloud + path, {
+    credentials: 'omit',
+    cache: 'no-store',
+    referrerPolicy: 'no-referrer',
+    signal,
+  });
   if (response.status !== 200) throw Error('贺卡不存在或已到期');
   let bytes = await response.arrayBuffer();
   if (!local) {
