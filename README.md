@@ -1,6 +1,6 @@
 # 雪夜圣诞树 🎄
 
-[国内入口](https://agent-ktud.upma.page/) · [GitHub Pages](https://yoyo-wu98.github.io/christmas-tree-qr/) · [看 18 秒演示](https://yoyo-wu98.github.io/christmas-tree-qr/preview.mp4) · [查看俯视二维码](docs/qr.png)
+[国内入口](https://agent-ktud.upma.page/) · [GitHub Pages](https://yoyo-wu98.github.io/christmas-tree-qr/) · [看同步转场演示](https://yoyo-wu98.github.io/christmas-tree-qr/preview.mp4) · [查看俯视二维码](docs/qr.png)
 
 ![上海暮霞与圣诞树](assets/shanghai.png)
 
@@ -51,7 +51,7 @@
 
 ## 从松枝到二维码
 
-网页用 `qrcode` 生成明暗矩阵，按格子布置固定的松枝、积雪、挂饰和礼盒。Three.js 的正交相机沿弧线升高，直到每个格子都对齐。转场全程只移动相机，树和礼盒的空间位置保持不变。更换树款或提交新的扫码内容时才会重新布置这棵树。
+网页用 `qrcode` 生成明暗矩阵，按格子布置固定的松枝、积雪、挂饰和礼盒。Three.js 的正交相机沿当前环绕方向边转边升。水平旋转和俯仰使用同一段进度，到达正上方时一起停下。相机从四个能对齐码格的方向中选一个，途中反向会沿原路返回。转场全程只移动相机，树和礼盒的空间位置保持不变。更换树款或提交新的扫码内容时才会重新布置这棵树。
 
 极光与云雾随时间漂移。雪花分布在树前和树后，俯瞰时会给扫码区留出空间，导出的 PNG 不包含天气效果。系统开启「减少动态效果」时，默认关闭自动环绕、星光摇曳和飘雪。3D 画面需要 WebGL 2，不支持的设备仍可以生成并保存平面二维码。
 

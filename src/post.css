@@ -65,7 +65,7 @@ footer {
 }
 .letterDialog [hidden],
 #leavePreview[hidden],
-#letterFoot [hidden] {
+#letterFoot a[hidden] {
   display: none !important;
 }
 .letterDialog p {
@@ -349,11 +349,21 @@ footer {
   max-width: min(87vw, 730px);
   text-wrap: balance;
 }
-#letterFoot {
+.receiving #letterFoot {
+  /* Reserve the taller of the two captions. Switching them must not resize WebGL. */
+  display: grid !important;
   margin: 0 auto;
   min-height: clamp(105px, 15vh, 155px);
   width: min(92vw, 600px);
   letter-spacing: 0.045em;
+}
+#letterFoot > div {
+  grid-area: 1 / 1;
+}
+#letterFoot > div[hidden] {
+  display: block !important;
+  visibility: hidden;
+  pointer-events: none;
 }
 #face {
   touch-action: none;
@@ -398,7 +408,7 @@ footer {
   #unfold svg {
     animation: invite 2.35s ease-in-out infinite;
   }
-  #revealed {
+  #revealed:not([hidden]) {
     animation: openNote 0.65s ease both;
   }
 }

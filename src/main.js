@@ -1,4 +1,5 @@
 import { QR_LIMIT } from './packet.js';
+import { cameraAngles, overheadHeading } from './camera.js';
 import { exampleLetter, giftType, readLetter } from './letter.js';
 import { setupPost, showCover } from './post.js';
 import { trees, getOptions, encodePayload } from './settings.js';
@@ -943,12 +944,15 @@ let w = 0,
   anim = 0,
   dest = 0,
   yaw = -0.415,
-  pitch = 0.201,
+  orbitRate = 0,
+  heading = overheadHeading(yaw, orbitRate),
   last = 0,
   lastDrag = -5000,
   drag = null,
+  resizePending = false,
   changed = true;
 function resize() {
+  resizePending = false;
   w = max(1, stage.clientWidth);
   h = max(1, stage.clientHeight);
   scale = min(max(1.35, window.devicePixelRatio || 1), 2, 1940 / max(w, h));
@@ -969,10 +973,7 @@ function render() {
     return;
   }
   const t = anim;
-  // The optical axis describes a continuous arc. A second, smaller arc eases out the roll.
-  const theta = pitch + (PI / 2 - pitch) * t;
-  const roll = smooth(0.02, 1, t);
-  const turn = yaw * (1 - roll) + 0.29 * sin(PI * t) ** 2;
+  const { theta, turn } = cameraAngles(yaw, heading, t);
   const c = cos(theta),
     s = sin(theta);
   const yLow = -3.58 * s - 0.36 * c,
@@ -997,8 +998,8 @@ function render() {
   cam.position.set(0, center, 22).applyQuaternion(cam.quaternion);
   if (target === snapped) {
     const amount = ((smooth(0.86, 1, t) * cell) / step) * 0.5;
-    cam.position.x += ((canvas.width - N * step) % 2) * amount;
-    cam.position.z += ((canvas.height - N * step) % 2) * amount;
+    cam.translateX(((canvas.width - N * step) % 2) * amount);
+    cam.translateY(-((canvas.height - N * step) % 2) * amount);
   }
   cam.updateProjectionMatrix();
   renderer.render(scene, cam);
@@ -1010,12 +1011,21 @@ const orbit = $('#orbit'),
   spin = $('#spin'),
   manual = $('#tilt');
 const wrap = (x) => Math.atan2(sin(x), cos(x));
+function orbitBy(delta, rate = 0) {
+  yaw += delta;
+  if (anim === 0) {
+    yaw = wrap(yaw);
+    orbitRate = rate;
+    heading = overheadHeading(yaw, delta);
+  }
+  changed = true;
+}
 function setSpin(yes) {
   autoSpin = yes;
   spin.setAttribute('aria-pressed', String(autoSpin));
   spin.title = autoSpin ? '暂停环绕' : '自动环绕';
   spin.setAttribute('aria-label', spin.title);
-  if (!yes) dragSpeed = 0;
+  if (!yes) dragSpeed = orbitRate = 0;
 }
 spin.onclick = () => {
   setSpin(!autoSpin);
@@ -1027,6 +1037,8 @@ if (!renderer) {
   spin.hidden = true;
 }
 function update(t) {
+  // Changing the drawing buffer clears it. Always redraw it in the same frame.
+  if (resizePending) resize();
   const dt = min(0.14, max(0, (t - last) / 1000));
   last = t;
   if (flight && !drag) {
@@ -1046,16 +1058,16 @@ function update(t) {
   if (!flight && !drag && anim === 0 && renderer) {
     const speed = autoSpin ? 0.114 * smooth(1450, 2900, t - lastDrag) : 0;
     if (abs(dragSpeed) > 0.001 || speed > 0) {
-      yaw = wrap(yaw + (dragSpeed * (1 - exp(-4.8 * dt))) / 4.8 + speed * dt);
+      const delta = (dragSpeed * (1 - exp(-4.8 * dt))) / 4.8 + speed * dt;
       dragSpeed *= exp(-4.8 * dt);
-      changed = true;
+      orbitBy(delta, speed + dragSpeed);
     }
   }
   if (changed) {
     render();
     changed = false;
     if (Number(manual.value) !== round(anim * 1000)) manual.value = String(round(anim * 1000));
-    const degrees = Math.round(((pitch + anim * (PI / 2 - pitch)) * 180) / PI);
+    const degrees = Math.round((cameraAngles(yaw, heading, anim).theta * 180) / PI);
     manual.setAttribute('aria-valuetext', degrees + ' 度');
     $('#angle').textContent = degrees + '°';
     const mode = anim === 1 ? 'code' : anim === 0 ? 'tree' : 'moving';
@@ -1083,6 +1095,10 @@ function show(next, velocity = 0) {
   dragSpeed = 0;
   const d = dest - anim;
   if (renderer && abs(d) > 0.00001) {
+    if (anim === 0) {
+      // Carry idle motion into the shared progress curve, never into a separate spin.
+      velocity = max(velocity, min(0.2, orbitRate / (heading - yaw)));
+    }
     const duration = (0.36 + 1.79 * sqrt(abs(d))) * (abs(velocity) > 0.22 ? 0.67 : 1);
     const v = Math.sign(d) * min(1.55 * abs(d), max(0, velocity * duration * Math.sign(d)));
     flight = { from: anim, time: 0, duration, v };
@@ -1090,6 +1106,7 @@ function show(next, velocity = 0) {
     flight = null;
     anim = dest;
   }
+  orbitRate = 0;
   labels();
   changed = true;
 }
@@ -1183,8 +1200,8 @@ function moveDrag(e) {
     drag.dy = mix(drag.dy, (y - drag.y) / factor / elapsed, 0.47);
   } else {
     const v = ((x - drag.x) * 4.05) / min(h, w);
-    yaw = anim === 0 ? wrap(yaw - v) : yaw - v;
     dragSpeed = mix(dragSpeed, max(-3, min(3, -v / elapsed)), 0.46);
+    orbitBy(-v, dragSpeed);
   }
   drag.x = x;
   drag.y = y;
@@ -1226,8 +1243,7 @@ stage.addEventListener('keydown', (e) => {
   }
   if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
     e.preventDefault();
-    yaw = wrap(yaw + (e.key === 'ArrowLeft' ? 0.1 : -0.1));
-    changed = true;
+    orbitBy(e.key === 'ArrowLeft' ? 0.1 : -0.1);
     lastDrag = performance.now();
   }
 });
@@ -1240,9 +1256,8 @@ stage.addEventListener(
     e.preventDefault();
     const mult = e.deltaMode === 1 ? 12 : e.deltaMode === 2 ? 240 : 1;
     if (abs(e.deltaX) > abs(e.deltaY) && anim < 0.96) {
-      yaw -= e.deltaX * 0.0042 * mult;
+      orbitBy(-e.deltaX * 0.0042 * mult);
       lastDrag = performance.now();
-      changed = true;
       return;
     }
     if (letter) {
@@ -1306,7 +1321,7 @@ function saveOverhead(q) {
   const dim = (N + 2 * margin) * cell * 0.5;
   const camera = new T.OrthographicCamera(-dim, dim, dim, -dim, 0.1, 60);
   camera.position.set(0, 20, 0);
-  camera.rotation.x = -PI * 0.5;
+  camera.rotation.set(-PI * 0.5, heading, 0, 'YXZ');
   renderer.setPixelRatio(1);
   renderer.setSize(q.width * 2, q.height * 2, false);
   renderer.render(scene, camera);
@@ -1426,8 +1441,11 @@ setupLooks(
   },
   motion,
 );
-new ResizeObserver(resize).observe(stage);
-addEventListener('resize', resize);
+const queueResize = () => {
+  resizePending = true;
+};
+new ResizeObserver(queueResize).observe(stage);
+addEventListener('resize', queueResize);
 requestAnimationFrame(update);
 if (starter) {
   $('#toName').value = initial.to;
